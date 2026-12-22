@@ -1,70 +1,98 @@
-﻿using System;
-using System.Data;
+using System;
+using System.Drawing;
 using System.Windows.Forms;
-using KhoHang_V1.DAL; // Đừng quên dòng này
+using KhoHang_V1.DAL;
+using KhoHang_V1.Models;
 
 namespace KhoHang_V1
 {
     public partial class LoginForm : Form
     {
-        public static string CurrentRole = "";
+        private bool _isBusy;
+
+        public UserSession AuthenticatedSession { get; private set; }
 
         public LoginForm()
         {
             InitializeComponent();
         }
 
-        private void btnLogin_Click(object sender, EventArgs e)
+        private void cardPanel_Paint(object sender, PaintEventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txtUsername.Text) || string.IsNullOrWhiteSpace(txtPassword.Text))
+            using (var pen = new Pen(Color.FromArgb(209, 213, 219), 1))
             {
-                MessageBox.Show("Vui lòng nhập đầy đủ Tên đăng nhập và Mật khẩu!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                e.Graphics.DrawRectangle(pen, 0, 0, cardPanel.Width - 1, cardPanel.Height - 1);
+            }
+        }
+
+        private void SetBusy(bool busy, string statusText, Color statusColor)
+        {
+            _isBusy = busy;
+            txtUsername.Enabled = !busy;
+            txtPassword.Enabled = !busy;
+            btnLogin.Enabled = !busy;
+            btnThoat.Enabled = !busy;
+            Cursor = busy ? Cursors.WaitCursor : Cursors.Default;
+            lblStatus.ForeColor = statusColor;
+            lblStatus.Text = statusText ?? string.Empty;
+        }
+
+        private async void btnLogin_Click(object sender, EventArgs e)
+        {
+            if (_isBusy)
+            {
                 return;
             }
 
-            try
+            string username = txtUsername.Text.Trim();
+            string password = txtPassword.Text;
+
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
             {
-                // Gọi DAL để xác thực
-                DataTable dt = AccountDAL.Authenticate(txtUsername.Text.Trim(), txtPassword.Text.Trim());
-
-                if (dt.Rows.Count > 0) // Đăng nhập thành công
+                lblStatus.ForeColor = Color.FromArgb(220, 38, 38);
+                lblStatus.Text = "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.";
+                if (string.IsNullOrWhiteSpace(username))
                 {
-                    bool isLocked = Convert.ToBoolean(dt.Rows[0]["IsLocked"]);
-
-                    if (isLocked)
-                    {
-                        MessageBox.Show("Tài khoản của bạn đã bị khóa. Liên hệ Admin!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                        return;
-                    }
-
-                    string fullName = dt.Rows[0]["FullName"].ToString();
-                    CurrentRole = dt.Rows[0]["UserRole"].ToString();
-
-                    MessageBox.Show($"Đăng nhập thành công!\nXin chào {CurrentRole}: {fullName}", "Chào mừng", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                    // Mở Form1
-                    Form1 mainForm = new Form1();
-                    this.Hide();
-                    mainForm.ShowDialog();
-                    this.Close();
+                    txtUsername.Focus();
                 }
                 else
                 {
-                    MessageBox.Show("Tên đăng nhập hoặc Mật khẩu không đúng!", "Lỗi đăng nhập", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    txtPassword.Focus();
                 }
+                return;
+            }
+
+            SetBusy(true, "Đang kiểm tra đăng nhập...", Color.FromArgb(37, 99, 235));
+
+            try
+            {
+                UserSession session = await AccountDAL.AuthenticateAsync(username, password);
+                if (session == null)
+                {
+                    SetBusy(false, "Tên đăng nhập hoặc mật khẩu không đúng.", Color.FromArgb(220, 38, 38));
+                    txtPassword.SelectAll();
+                    txtPassword.Focus();
+                    return;
+                }
+
+                AuthenticatedSession = session;
+                DialogResult = DialogResult.OK;
+                Close();
+            }
+            catch (InvalidOperationException ex)
+            {
+                SetBusy(false, ex.Message, Color.FromArgb(220, 38, 38));
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Lỗi hệ thống: " + ex.Message);
+                SetBusy(false, "Không thể kết nối cơ sở dữ liệu: " + ex.Message, Color.FromArgb(220, 38, 38));
             }
         }
 
         private void btnThoat_Click(object sender, EventArgs e)
         {
-            if (MessageBox.Show("Bạn có chắc chắn muốn thoát phần mềm?", "Thoát", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
-            {
-                Application.Exit();
-            }
+            DialogResult = DialogResult.Cancel;
+            Close();
         }
     }
 }

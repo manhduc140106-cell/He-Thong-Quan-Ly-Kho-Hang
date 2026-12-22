@@ -12,6 +12,7 @@
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -34,6 +35,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
+    <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
@@ -46,9 +48,17 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Common\CsvCodec.cs" />
+    <Compile Include="Common\PasswordHasher.cs" />
     <Compile Include="DAL\AccountDAL.cs" />
+    <Compile Include="DAL\DbConfig.cs" />
     <Compile Include="DAL\ProductDAL.cs" />
+    <Compile Include="DAL\TransactionDAL.cs" />
+    <Compile Include="Models\InventoryTransaction.cs" />
+    <Compile Include="Models\Permissions.cs" />
     <Compile Include="Models\Product.cs" />
+    <Compile Include="Models\UserRole.cs" />
+    <Compile Include="Models\UserSession.cs" />
     <Compile Include="UI\Form1.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -72,6 +82,12 @@
     </Compile>
     <Compile Include="UI\LoginForm.Designer.cs">
       <DependentUpon>LoginForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\FormStockTransaction.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\FormTransactionHistory.cs">
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

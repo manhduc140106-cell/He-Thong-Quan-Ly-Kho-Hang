@@ -1,22 +1,35 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using System;
 using System.Windows.Forms;
 
 namespace KhoHang_V1
 {
     internal static class Program
     {
-        /// <summary>
-        /// The main entry point for the application.
-        /// </summary>
         [STAThread]
-        static void Main()
+        private static void Main()
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new LoginForm());
+
+            while (true)
+            {
+                using (var login = new LoginForm())
+                {
+                    if (login.ShowDialog() != DialogResult.OK || login.AuthenticatedSession == null)
+                    {
+                        break;
+                    }
+
+                    using (var main = new Form1(login.AuthenticatedSession))
+                    {
+                        Application.Run(main);
+                        if (!main.LogoutRequested)
+                        {
+                            break;
+                        }
+                    }
+                }
+            }
         }
     }
 }
